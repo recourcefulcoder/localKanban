@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
+import { subscribe, getSnapshot } from './storage.jsx'
 import './App.css'
 
 const draggedState = {lastEnteredStatus: null};
@@ -42,15 +43,17 @@ function TaskCard({ id }) {
 }
 
 function Column({ bgColour = "bg-sky-300", status, children }) {
-  const [tasks, updateTasks] = useState(() => {
-    const res = localStorage.getItem(status);
-    if (!res) localStorage.setItem(status, JSON.stringify([]));
-    return res ? JSON.parse(res) : [];
-  })
+  // const [tasks, updateTasks] = useState(() => {
+  //   const res = localStorage.getItem(status);
+  //   if (!res) localStorage.setItem(status, JSON.stringify([]));
+  //   return res ? JSON.parse(res) : [];
+  // })
 
-  useEffect(() => {
-    localStorage.setItem(status, JSON.stringify(tasks));
-  }, [tasks]);
+  // useEffect(() => {
+  //   localStorage.setItem(status, JSON.stringify(tasks));
+  // }, [tasks]);
+
+  const tasks = useSyncExternalStore(subscribe, getSnapshot(status));
 
   function handleDragEnter(event) {
     event.preventDefault();
