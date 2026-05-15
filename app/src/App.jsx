@@ -1,28 +1,7 @@
-import { useState, useEffect, useRef, createContext, useContext } from 'react'
+import { useState, useEffect } from 'react'
 import './App.css'
 
-const GlobalRefContext = createContext(null);
-
-export function GlobalRefProvider({ children }) {
-  const globalRef = useRef({
-    draggedTaskStatus: null
-  });
-
-  return (
-    <GlobalRefContext.Provider value={globalRef}>
-      {children}
-    </GlobalRefContext.Provider>
-  )
-}
-
-export function useGlobalRef() {
-  const context = useContext(GlobalRefContext)
-  if (!context) {
-    throw new Error("useGlobalRef must be used within a GlobalRefProvider")
-  }
-  return context;
-}
-
+const draggedState = {lastEnteredStatus: null};
 
 function TaskCardExpanded() {
   return (
@@ -32,7 +11,6 @@ function TaskCardExpanded() {
 }
 
 function TaskCard({ id }) {
-  let globalRef = useGlobalRef();
 
   function handleDragStart(event, id) {
     event.dataTransfer.setData("text/plain", id);
@@ -43,15 +21,15 @@ function TaskCard({ id }) {
     // update external Storage for requried state - 
     // (you have state that object is over now) and subscribed 
     // column will do its job
-    let newTasks = JSON.parse(localStorage.getItem(globalRef.current.draggedTaskStatus) || "[]");
+    let newTasks = JSON.parse(localStorage.getItem(draggedState.lastEnteredStatus) || "[]");
     if (!newTasks.includes(id)) {
         newTasks.push(id);
         localStorage.setItem(
-          globalRef.current.draggedTaskStatus, 
+          draggedState.lastEnteredStatus, 
           JSON.stringify(newTasks)
         )
     }
-    globalRef.current.draggedTaskStatus = null;
+    draggedState.lastEnteredStatus = null;
   }
 
   return (
@@ -64,7 +42,6 @@ function TaskCard({ id }) {
 }
 
 function Column({ bgColour = "bg-sky-300", status, children }) {
-  const draggedElement = useGlobalRef();
   const [tasks, updateTasks] = useState(() => {
     const res = localStorage.getItem(status);
     if (!res) localStorage.setItem(status, JSON.stringify([]));
@@ -77,7 +54,7 @@ function Column({ bgColour = "bg-sky-300", status, children }) {
 
   function handleDragEnter(event) {
     event.preventDefault();
-    draggedElement.current.draggedTaskStatus = status;
+    draggedState.lastEnteredStatus = status;
     console.log(`reached drag over the ${status} column`)
   }
 
@@ -96,13 +73,8 @@ function Column({ bgColour = "bg-sky-300", status, children }) {
     }
   }
 
-  function handleDrop(event) {
-    
-  }
-
   return (
     <>
-    {/* onDragLeave={handleDragLeave} */}
       <div onDragEnter={handleDragEnter}  className={`flex-1 h-full ${bgColour} `}>
         {children}
         {tasks.map((task) => {
@@ -114,7 +86,6 @@ function Column({ bgColour = "bg-sky-300", status, children }) {
 }
 
 function Board() {
-  let draggedTask = useRef(null);
   const [tasks, updateTasks] = useState(
     JSON.parse(localStorage.getItem("tasks") || "[]")
   );
@@ -147,10 +118,8 @@ export default function App() {
   return (
     <>
       <div className="main-organizer">
-        <GlobalRefProvider>
-          <Board />
-          <button className="mt-4" onClick={createNewTask}>Create New</button>
-        </GlobalRefProvider>
+        <Board />
+        <button className="mt-4" onClick={createNewTask}>Create New</button>
       </div>
     </>
   )
